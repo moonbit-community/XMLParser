@@ -287,6 +287,7 @@ pub(all) enum Misc {
 }
 
 ///|
+#derive(Debug)
 pub(all) enum XMLErrorKind {
   SyntaxError
   ValidationError
@@ -294,7 +295,7 @@ pub(all) enum XMLErrorKind {
   MalformedReference
   MismatchedTags(String, String) // 开始标签和结束标签
   InternalParserError
-} derive(Debug)
+}
 
 ///|
 pub impl Show for XMLErrorKind with fn output(self, logger) {
@@ -310,11 +311,12 @@ pub impl Show for XMLErrorKind with fn output(self, logger) {
 }
 
 ///|
+#derive(Debug)
 pub(all) struct XMLParseError {
   kind : XMLErrorKind
   message : String
   location : Location
-} derive(Debug)
+}
 
 ///|
 pub impl Show for XMLParseError with fn output(self, logger) {
@@ -324,12 +326,13 @@ pub impl Show for XMLParseError with fn output(self, logger) {
 }
 
 ///|
+#derive(Debug)
 pub(all) struct Location {
   mut index : Int32
   mut line : Int32
   mut column : Int32
   length : Int32
-} derive(Debug)
+}
 
 ///|
 pub impl Show for Location with fn output(self, logger) {
