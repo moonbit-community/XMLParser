@@ -183,12 +183,13 @@ pub(all) struct GetElementVisitor {
   elements : Array[XMLElement]
 }
 
+#derive(@debug.Debug)
 pub(all) struct Location {
   mut index : Int32
   mut line : Int32
   mut column : Int32
   length : Int32
-} derive(@debug.Debug)
+}
 pub fn Location::to_string(Self) -> String
 pub impl Show for Location
 
@@ -269,6 +270,7 @@ pub fn XMLElement::to_string(Self) -> String
 pub impl Show for XMLElement
 pub impl @debug.Debug for XMLElement
 
+#derive(@debug.Debug)
 pub(all) enum XMLErrorKind {
   SyntaxError
   ValidationError
@@ -276,15 +278,16 @@ pub(all) enum XMLErrorKind {
   MalformedReference
   MismatchedTags(String, String)
   InternalParserError
-} derive(@debug.Debug)
+}
 pub fn XMLErrorKind::to_string(Self) -> String
 pub impl Show for XMLErrorKind
 
+#derive(@debug.Debug)
 pub(all) struct XMLParseError {
   kind : XMLErrorKind
   message : String
   location : Location
-} derive(@debug.Debug)
+}
 pub fn XMLParseError::is_fatal(Self) -> Bool
 pub fn XMLParseError::to_string(Self) -> String
 pub impl Show for XMLParseError

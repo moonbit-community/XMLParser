@@ -7,7 +7,7 @@ pub(all) struct XMLParser[Token, Value](
     (Value, Seq[Token])?,
     XMLParseError?,
     XMLParserContext,
-  )
+  ),
 )
 
 ///|
