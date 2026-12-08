@@ -251,16 +251,24 @@ test "pname/valid_name" {
 }
 
 ///|
-test "panic pname/invalid_name" {
+test "pname/invalid_name" {
   // Boundary case: Invalid XML name with invalid start character
   let result = pname().run(Seq::from_string("1invalid"))
   debug_inspect(result, content="None")
 
-  // Boundary case: Invalid XML name with invalid character in the name
-  let result = pname().run(Seq::from_string("root%"))
+  // Boundary case: Invalid XML name start characters
+  let result = pname().run(Seq::from_string("%root"))
   debug_inspect(result, content="None")
   let result = pname().run(Seq::from_string("\u{FFFFF}"))
   debug_inspect(result, content="None")
+}
+
+///|
+test "pname/valid_prefix" {
+  // A name parser leaves the first non-name character for the next parser.
+  let (name, rest) = pname().run(Seq::from_string("root%")).unwrap()
+  assert_eq(name, "root")
+  assert_eq(rest.to_string(), "%")
 }
 
 ///|
@@ -438,10 +446,23 @@ test "pattributes/multiple" {
 }
 
 ///|
-test "panic pattributes/invalid_format" {
-  // Test case for invalid attribute format
-  let result = pattributes().run(Seq::from_string("name=value"))
-  debug_inspect(result, content="None")
+test "pattributes/invalid_format" {
+  // Zero attributes succeed without consuming malformed input or its whitespace.
+  for input in ["name=value", " name=value", " name=\"value'", " name\"value\""] {
+    let (attributes, rest) = pattributes().run(Seq::from_string(input)).unwrap()
+    assert_true(attributes.is_empty())
+    assert_eq(rest.to_string(), input)
+  }
+}
+
+///|
+test "pattributes/valid_prefix" {
+  let (attributes, rest) = pattributes()
+    .run(Seq::from_string(" name=\"value\" invalid=unquoted"))
+    .unwrap()
+  assert_eq(attributes.length(), 1)
+  assert_eq(attributes.get("name"), Some("value"))
+  assert_eq(rest.to_string(), " invalid=unquoted")
 }
 
 ///|
@@ -630,6 +651,18 @@ test "pelement/empty" {
   )
   debug_inspect(element.attributes.get("charset"), content="Some(\"UTF-8\")")
   debug_inspect(element.children.length(), content="0")
+}
+
+///|
+test "pelement/invalid_format" {
+  // Complete elements must reject the input left by the component parsers.
+  for
+    input in [
+      "<1invalid/>", "<root%/>", "<root name=value/>", "<root name=\"value'/>", "<root name=\"value\" invalid=unquoted/>",
+      "<root name=value></root>",
+    ] {
+    debug_inspect(pelement().run(Seq::from_string(input)), content="None")
+  }
 }
 
 ///|
