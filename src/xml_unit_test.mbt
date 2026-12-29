@@ -35,13 +35,13 @@ fn is_valid(s : String) -> Bool {
 
 ///|
 /// Requires the W3C XML conformance test suite under `resource/`.
-/// Run `bash scripts/init.sh` (Unix/macOS) or `./scripts/init.ps1` (Windows) to download it.
+/// Run `moon run --target wasm scripts/init.mbtx` to download it.
 test "xmlconf valid sa" {
   let dir = "resource/xmlconf/xmltest/valid/sa"
   let files = @fs.read_dir(dir) catch {
     e =>
       fail(
-        "Missing XML conformance test suite. Run scripts/init.sh or scripts/init.ps1. Error: " +
+        "Missing XML conformance test suite. Run `moon run --target wasm scripts/init.mbtx`. Error: " +
         Repr(e).to_string(),
       )
   }

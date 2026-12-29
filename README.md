@@ -33,9 +33,10 @@ println(xml)
 
 # XML Conformance Test Suite
 
-Some tests (e.g. `xmlconf valid sa`) require the W3C XML conformance test suite to be downloaded into `./resource/`.
+Some tests (e.g. `xmlconf valid sa`) require the W3C XML conformance test suite to be downloaded into `./resource/`:
 
-- Unix/macOS: `bash scripts/init.sh`
-- Windows (PowerShell): `./scripts/init.ps1`
+```bash
+moon run --target wasm scripts/init.mbtx
+```
 
 Then run `moon test`.

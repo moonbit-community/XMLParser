@@ -1,0 +1,116 @@
+----
+import {
+  "moonbitlang/core/archive/zip",
+  "moonbitlang/core/async/fs",
+  "moonbitlang/core/async/http",
+  "moonbitlang/core/path",
+}
+----
+
+///|
+let download_url : String = "https://www.w3.org/XML/Test/xmlts20130923.zip"
+
+///|
+let target_dir : String = "resource"
+
+///|
+fn resolve_redirect(base_url : String, location : String) -> String {
+  if location.has_prefix("http://") || location.has_prefix("https://") {
+    return location
+  }
+  let scheme_end = match base_url.find("://") {
+    Some(i) => i + 3
+    None => return location
+  }
+  let after_scheme = base_url[scheme_end:]
+  let origin = match after_scheme.find("/") {
+    Some(i) => base_url[:scheme_end + i].to_owned()
+    None => base_url
+  }
+  if location.has_prefix("/") {
+    origin + location
+  } else {
+    let dir = match base_url.rev_find("/") {
+      Some(i) if i >= scheme_end => base_url[:i + 1].to_owned()
+      _ => origin + "/"
+    }
+    dir + location
+  }
+}
+
+///|
+async fn download_bytes(url : String) -> Bytes {
+  let mut current_url = url
+  for _ in 0..<10 {
+    let (resp, body) = @http.get(current_url)
+    match resp.code {
+      301 | 302 | 303 | 307 | 308 =>
+        match resp.headers.get(@http.CaseInsensitiveString("location")) {
+          Some(location) => {
+            current_url = resolve_redirect(current_url, location)
+            continue
+          }
+          None =>
+            fail(
+              "Download failed: HTTP \{resp.code} without Location header for \{current_url}",
+            )
+        }
+      code if code >= 200 && code < 300 => return body.binary()
+      code =>
+        fail("Download failed: HTTP \{code} \{resp.reason} for \{current_url}")
+    }
+  }
+  fail("Download failed: too many redirects starting from \{url}")
+}
+
+///|
+fn validate_entry_path(raw_name : String) -> String raise {
+  let normalized = raw_name.replace_all(old="\\", new="/")
+  if normalized.is_empty() || normalized.has_prefix("/") {
+    fail("Refusing to extract unsafe archive entry: \{raw_name}")
+  }
+  for part in normalized.split("/") {
+    if part == ".." || part.contains(":") {
+      fail("Refusing to extract unsafe archive entry: \{raw_name}")
+    }
+  }
+  normalized
+}
+
+///|
+async fn ensure_dir(dir : String, created : Set[String]) -> Unit {
+  if dir.is_empty() || dir == "." || created.contains(dir) {
+    return
+  }
+  @fs.mkdir(dir, recursive=true, allow_existing=true)
+  created.insert(dir)
+}
+
+///|
+fn main {
+  let created_dirs : Set[String] = Set([])
+  ensure_dir(target_dir, created_dirs)
+
+  println("Downloading \{download_url} ...")
+  let zip_bytes = download_bytes(download_url)
+
+  println("Extracting to \{target_dir} ...")
+  let archive = @zip.read_all(zip_bytes[:])
+  let mut file_count = 0
+  for entry in archive.entries() {
+    let entry_path = validate_entry_path(entry.name())
+    let dest = @path.Path(target_dir).join(@path.Path(entry_path)).to_string()
+    if entry_path.has_suffix("/") {
+      ensure_dir(dest, created_dirs)
+    } else {
+      let parent = @path.Path(dest).dirname().to_string()
+      ensure_dir(parent, created_dirs)
+      @fs.write_binary(dest, entry.data(), create_mode=CreateOrTruncate)
+      file_count += 1
+    }
+  }
+
+  println(
+    "Test suite downloaded and extracted successfully (\{file_count} files).",
+  )
+}

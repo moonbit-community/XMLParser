@@ -9,16 +9,13 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
       - name: Install MoonBit
         run: |
           curl -fsSL https://cli.moonbitlang.com/install/unix.sh | bash -s -- nightly
           echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
       - run: moon version --all
       - run: moon update
-      - run: sh scripts/init.sh
+      - run: moon run --target wasm scripts/init.mbtx
       - run: moon check --deny-warn --target all
       - run: moon fmt --check
       - run: moon info --target all && git diff --exit-code
